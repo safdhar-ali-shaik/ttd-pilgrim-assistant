@@ -8,4 +8,4 @@ The extension may fetch public service and release-notice data from the official
 
 Users can edit or remove profiles, disable alerts, clear the extension's local data in Chrome, or uninstall the extension. Profile details may include sensitive identity data; secure the device and exported backups.
 
-See the extension's [privacy page](./privacy.html) for the in-app summary.
+The extension also includes an in-app privacy page. This Markdown file is the readable repository version.

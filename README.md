@@ -12,13 +12,7 @@ An independent, open-source browser extension for preparing pilgrim details and 
 - Choose a light or dark appearance.
 - Select services from the official TTD service list to receive browser notifications based on published release notices. Public notices are checked hourly; alerts may be up to an hour late and are not live inventory alerts.
 - Export and restore a backup encrypted with a passphrase you choose. This passphrase protects the backup file only.
-- View the local [booking guide](./help.html) and [privacy information](./privacy.html).
-
-## Feature comparison and project scope
-
-The project was compared at a high level with publicly described booking-assistant features. It independently implements profile/family management, international identity fields, manual form filling, release reminders, readiness checks, backup/restore, and appearance settings.
-
-Not currently implemented: dedicated Srivani or Srivari Seva workflows, document/photo storage, translated interface text, and rearrangeable tabs. Those features need their own requirements and privacy/safety review; they are not represented as supported. This project is inspired by the category, not affiliated with TTD or other extension publishers, and does not copy their source code, branding, text, or assets.
+- Read the [booking guide](./HELP.md) and [privacy information](./PRIVACY.md).
 
 ## Install
 
@@ -38,7 +32,7 @@ The full-page background uses the supplied image at `assets/balaji-background.pn
 
 Profile data, groups, general details, alert preferences, and appearance preference are stored in Chrome local storage on this device. Profile data is not sent to a server. Local browser storage is not encrypted at rest; use a device account you trust and remove profiles you no longer need. Encrypted backups use PBKDF2-SHA-256 and AES-GCM. Keep the backup passphrase safe: it cannot be recovered if forgotten.
 
-Filling happens only after you click the button. The extension does not select slots, submit forms, solve CAPTCHA, request OTPs, make payments, monitor live availability, or guarantee a booking. Always verify details and follow TTD's official process. See the in-extension [Privacy page](./privacy.html) for data and permissions details.
+Filling happens only after you click the button. The extension does not select slots, submit forms, solve CAPTCHA, request OTPs, make payments, monitor live availability, or guarantee a booking. Always verify details and follow TTD's official process. See [PRIVACY.md](./PRIVACY.md) for data and permissions details.
 
 ## Contributing
 

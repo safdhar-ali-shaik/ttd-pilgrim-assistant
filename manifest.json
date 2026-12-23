@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TTD Pilgrim Assistant",
-  "version": "2.3.0",
-  "description": "Prepare pilgrim profiles, fill TTD forms, and get booking release reminders.",
+  "version": "1.0.1",
+  "description": "Save Tirumala pilgrim profiles and autofill matching empty TTD booking fields locally. Free Chrome extension; never submits forms.",
   "permissions": [
     "storage",
     "alarms",

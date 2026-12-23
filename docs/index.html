@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TTD Pilgrim Assistant — Tirumala Darshan Booking Form Autofill for Chrome</title>
+  <meta name="description" content="Save Tirupati and Tirumala pilgrim details locally, autofill matching empty fields on supported TTD booking pages with this free, open-source Chrome extension.">
+  <link rel="canonical" href="https://safdhar-ali-shaik.github.io/ttd-pilgrim-assistant/">
+  <!-- Add the Google Search Console HTML tag verification meta element here after receiving its exact tag. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TTD Pilgrim Assistant — Tirumala Darshan Booking Form Autofill for Chrome">
+  <meta property="og:description" content="Save pilgrim details locally and autofill matching empty fields on supported TTD pages. Free, open-source Chrome extension; never submits forms.">
+  <meta property="og:url" content="https://safdhar-ali-shaik.github.io/ttd-pilgrim-assistant/">
+  <meta property="og:image" content="https://safdhar-ali-shaik.github.io/ttd-pilgrim-assistant/social-preview.png">
+  <meta property="og:image:alt" content="TTD Pilgrim Assistant. Prepare details. You stay in control.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="TTD Pilgrim Assistant — Tirumala Darshan Booking Form Autofill for Chrome">
+  <meta name="twitter:description" content="Save pilgrim details locally and autofill matching empty fields on supported TTD pages. Free, open-source Chrome extension; never submits forms.">
+  <meta name="twitter:image" content="https://safdhar-ali-shaik.github.io/ttd-pilgrim-assistant/social-preview.png">
+  <meta name="twitter:image:alt" content="TTD Pilgrim Assistant. Prepare details. You stay in control.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "TTD Pilgrim Assistant",
+    "description": "A free, open-source Chrome extension that stores pilgrim profiles locally and fills matching empty fields on supported TTD booking pages when the user asks. It never submits forms.",
+    "applicationCategory": "BrowserApplication",
+    "operatingSystem": "Google Chrome",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "author": {
+      "@type": "Person",
+      "name": "safdhar-ali-shaik",
+      "url": "https://github.com/safdhar-ali-shaik"
+    },
+    "downloadUrl": "https://github.com/safdhar-ali-shaik/ttd-pilgrim-assistant/releases"
+  }
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #29231d;
+      --muted: #62574e;
+      --paper: #fff;
+      --canvas: #faf6f0;
+      --line: #e6d9ca;
+      --accent: #843819;
+      --accent-dark: #63270f;
+      font-family: "Segoe UI", Arial, sans-serif;
+      line-height: 1.6;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    a { color: var(--accent-dark); text-underline-offset: .2em; }
+    a:focus-visible { outline: 3px solid #bd6c30; outline-offset: 3px; }
+    .skip-link { position: absolute; left: -9999px; top: 0; padding: .6rem 1rem; background: var(--paper); }
+    .skip-link:focus { left: 1rem; z-index: 2; }
+    header { padding: 1.2rem max(1.25rem, calc((100% - 880px) / 2)); background: #392218; color: #fff; }
+    header a { color: #fff2df; }
+    nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+    main { width: min(880px, 100% - 2rem); margin: 2rem auto; }
+    .hero, section, footer { margin-bottom: 1rem; padding: clamp(1.2rem, 4vw, 2rem); border: 1px solid var(--line); border-radius: 1rem; background: var(--paper); }
+    .hero { border-top: 5px solid #bd6c30; }
+    h1 { max-width: 760px; margin: .25rem 0 .75rem; font-size: clamp(2rem, 7vw, 3.25rem); line-height: 1.12; }
+    h2 { margin: 0 0 .7rem; font-size: 1.5rem; line-height: 1.25; }
+    h3 { margin-bottom: .2rem; font-size: 1.05rem; }
+    p { margin: .65rem 0; }
+    ul, ol { padding-left: 1.35rem; }
+    li { margin: .45rem 0; }
+    .eyebrow { color: #f5d6b7; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .hero .eyebrow { color: var(--accent-dark); }
+    .lede { max-width: 68ch; font-size: 1.15rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.2rem; }
+    .button { display: inline-block; padding: .7rem 1rem; border: 2px solid var(--accent); border-radius: .55rem; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; }
+    .button.secondary { background: transparent; color: var(--accent-dark); }
+    .note { padding: .9rem 1rem; border-left: 4px solid #bd6c30; background: #fbf0e4; }
+    .faq-item + .faq-item { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+    footer { color: var(--muted); }
+    @media (max-width: 520px) {
+      header { padding-right: 1rem; padding-left: 1rem; }
+      nav { gap: .4rem .8rem; }
+      main { width: min(100% - 1rem, 880px); margin-top: .5rem; }
+      .hero, section, footer { border-radius: .7rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header>
+    <nav aria-label="Main navigation">
+      <a href="#what-it-does">What it does</a>
+      <a href="#install">Install</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero" aria-labelledby="page-title">
+      <p class="eyebrow">Free · Open source · Works locally in Chrome</p>
+      <h1 id="page-title">TTD Pilgrim Assistant</h1>
+      <p class="lede">A free, open-source Chrome extension for Tirupati and Tirumala pilgrims. Save pilgrim details in your browser and autofill matching empty fields on supported TTD booking pages. You review the details and submit nothing through the extension.</p>
+      <p class="note"><strong>Independent project:</strong> not affiliated with or endorsed by Tirumala Tirupati Devasthanams (TTD).</p>
+      <div class="actions">
+        <a class="button" href="https://github.com/safdhar-ali-shaik/ttd-pilgrim-assistant">View source on GitHub</a>
+        <a class="button secondary" href="https://github.com/safdhar-ali-shaik/ttd-pilgrim-assistant/releases">GitHub Releases</a>
+      </div>
+    </section>
+
+    <section id="what-it-does">
+      <h2>Prepare pilgrim details; stay in control</h2>
+      <p>Save profiles, select pilgrims, and ask the extension to fill recognized form fields that are currently empty. It does not submit a booking form, reserve a ticket, solve CAPTCHA, handle OTPs, or make payments.</p>
+      <h3>Supported pages</h3>
+      <p>The extension runs on pages under <code>tirupatibalaji.ap.gov.in</code> and <code>ttdevasthanams.ap.gov.in</code>, including subdomains. Autofill matches supported field labels rather than a fixed list of booking services, so some fields may need manual entry when TTD changes a page.</p>
+      <h3>Features</h3>
+      <ul>
+        <li>Multiple pilgrim profiles, family groups, and general contact details.</li>
+        <li>Manual autofill for matching empty identity, contact, and address fields.</li>
+        <li>Optional browser notifications based on public TTD service and booking-release notices. These are not live ticket availability alerts and may be up to an hour late.</li>
+        <li>Encrypted backup and restore, protected by a passphrase you choose.</li>
+        <li>No account or extension password is required.</li>
+      </ul>
+      <p>The optional alert service list is fetched from TTD and can change. It may show darshan, seva, accommodation, or other published booking categories; this does not mean every service form has been tested for autofill.</p>
+    </section>
+
+    <section id="install">
+      <h2>How to install the Chrome extension</h2>
+      <ol>
+        <li>Download the source from GitHub, or download a ZIP from <a href="https://github.com/safdhar-ali-shaik/ttd-pilgrim-assistant/releases">Releases</a> once one is published, then extract it.</li>
+        <li>In Chrome, open <code>chrome://extensions/</code> and enable <strong>Developer mode</strong>.</li>
+        <li>Choose <strong>Load unpacked</strong> and select the extracted extension folder (the folder containing <code>manifest.json</code>).</li>
+        <li>Open the extension, add and select pilgrim profiles, then open a supported TTD page and use its autofill prompt.</li>
+        <li>Review every filled detail and complete the official booking process yourself.</li>
+      </ol>
+      <p>TTD pages can change; always check every field before continuing.</p>
+    </section>
+
+    <section id="privacy">
+      <h2>Privacy and safety</h2>
+      <p>Profiles, family groups, general details, alert settings, and appearance preference are stored in Chrome local storage on this device. That browser storage is not encrypted at rest. The extension does not send profile data to the project maintainers or a third-party account service.</p>
+      <p>Optional alert checks request public service and release-notice data from TTD. These requests omit credentials and do not include pilgrim profiles. Backups are encrypted in the browser using PBKDF2-SHA-256 and AES-GCM; the backup passphrase is not transmitted. Keep it safe, because it cannot be recovered if forgotten.</p>
+      <p>Read the full <a href="https://github.com/safdhar-ali-shaik/ttd-pilgrim-assistant/blob/main/PRIVACY.md">privacy information</a>.</p>
+    </section>
+
+    <section id="faq">
+      <h2>Frequently asked questions</h2>
+      <div class="faq-item">
+        <h3>How do I autofill pilgrim details on the TTD booking website?</h3>
+        <p>Save and select profiles in the extension, open a page on a supported TTD domain, and activate <strong>Fill open form</strong> in its prompt. It fills recognized empty fields only. Review all values before continuing.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Is this extension affiliated with TTD?</h3>
+        <p>No. It is an independent project and is not affiliated with or endorsed by TTD.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Does it book tickets for me?</h3>
+        <p>No. It never submits forms, reserves tickets, solves CAPTCHA, handles OTPs, or makes payments. You complete the booking yourself on TTD's site.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Where is my pilgrim data stored?</h3>
+        <p>In Chrome local storage on your device. It is not encrypted at rest. Optional backup files are encrypted with your chosen passphrase.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Does autofill work on every TTD booking form?</h3>
+        <p>No. It runs on the supported TTD domains and fills fields whose labels it recognizes. TTD may change page forms, and some fields or services may not match.</p>
+      </div>
+    </section>
+
+    <section id="disclaimer">
+      <h2>Independent project disclaimer</h2>
+      <p>TTD Pilgrim Assistant is a community project and is not affiliated with or endorsed by Tirumala Tirupati Devasthanams. Use the <a href="https://ttdevasthanams.ap.gov.in/">official TTD website</a> for booking terms, availability, eligibility, and current information.</p>
+    </section>
+  </main>
+  <footer>
+    <p><a href="https://github.com/safdhar-ali-shaik/ttd-pilgrim-assistant">Source repository</a> · <a href="https://github.com/safdhar-ali-shaik/ttd-pilgrim-assistant/blob/main/HELP.md">Help guide</a> · <a href="https://github.com/safdhar-ali-shaik/ttd-pilgrim-assistant/blob/main/PRIVACY.md">Privacy</a> · <a href="https://ttdevasthanams.ap.gov.in/">Official TTD site</a></p>
+    <p>Free and open source. No analytics, trackers, external fonts, or JavaScript are used on this page.</p>
+  </footer>
+</body>
+</html>

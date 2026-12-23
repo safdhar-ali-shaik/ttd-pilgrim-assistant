@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3 - 2026-12-23
+
+- Use the selected family group's pilgrims and shared details for autofill, while retaining individual-pilgrim autofill when no group is selected.
+- Make the on-page autofill prompt draggable and keep it within the visible viewport.
+
 ## 1.0.2 - 2026-12-23
 
 - Exclude file inputs from generic autofill; select requested ID documents directly through TTD's own file picker.

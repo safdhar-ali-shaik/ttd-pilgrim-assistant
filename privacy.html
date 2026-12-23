@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy · TTD Pilgrim Assistant</title>
+  <style>
+    :root { color-scheme: light; font-family: "Segoe UI", Arial, sans-serif; color: #29231d; background: #faf6f0; }
+    body { max-width: 760px; margin: 0 auto; padding: 28px 20px 56px; line-height: 1.6; }
+    header, section { margin-bottom: 20px; padding: 20px; border: 1px solid #eadfd1; border-radius: 12px; background: #fff; }
+    h1 { margin: 0; font-size: 24px; } h2 { margin: 0 0 8px; font-size: 18px; }
+    p { margin: 8px 0; } li { margin: 7px 0; }
+    a { color: #853b20; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Privacy</h1>
+    <p><a href="popup.html?view=full">Back to the assistant</a> · <a href="help.html">Help and booking guide</a></p>
+  </header>
+
+  <section>
+    <h2>Information stored on your device</h2>
+    <p>Pilgrim profiles, family groups, general details, selected services, alert state, and appearance preference are stored in Chrome local storage on this device. The extension does not send profile data to the project maintainers or a third-party account service. Local browser storage is not encrypted at rest.</p>
+    <p>Encrypted backup files are encrypted in the browser with PBKDF2-SHA-256 and AES-GCM. The backup passphrase is not an extension password and is not transmitted; if you forget it, the backup cannot be restored.</p>
+  </section>
+
+  <section>
+    <h2>Network requests and permissions</h2>
+    <p>When you open the booking-alert section or enable alerts, the extension can request public service and release-notice data from the official TTD portal. Those requests omit credentials and do not include your pilgrim profiles. Browser notifications and hourly alarms are used only for the optional release reminders.</p>
+    <p>The extension runs its autofill prompt on supported TTD booking domains. Filling occurs only when you activate it and is limited to matching fields that are empty. No analytics, account login, paid pass, API key, or access token is used.</p>
+  </section>
+
+  <section>
+    <h2>Your choices</h2>
+    <ul>
+      <li>Review, edit, or remove profile details from the assistant.</li>
+      <li>Unselect alert services and save to turn booking notifications off.</li>
+      <li>Remove the extension or clear its data in Chrome to delete locally stored information.</li>
+      <li>Keep the device account and any exported backup secure; profiles can include sensitive identity details.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Project and license</h2>
+    <p>This is an independent, community-developed tool and is not affiliated with or endorsed by TTD. Project source is provided under the <a href="LICENSE">MIT license</a>. User-supplied background artwork and existing icon assets may have separate rights and are not relicensed by the project license.</p>
+  </section>
+</body>
+</html>

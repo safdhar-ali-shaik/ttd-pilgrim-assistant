@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TTD Pilgrim Assistant</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #29231d;
+      --muted: #76695f;
+      --line: #eadfd1;
+      --surface: #fff;
+      --canvas: #faf6f0;
+      --accent: #9c3d1c;
+      --accent-dark: #772b12;
+      --accent-soft: #f7e9df;
+      --good: #287452;
+      --bad: #aa3828;
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      width: 390px;
+      max-height: 600px;
+      margin: 0;
+      overflow-y: auto;
+      background: var(--canvas);
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    body[data-theme="dark"] {
+      color-scheme: dark;
+      --ink: #f3ece5;
+      --muted: #c0b3a8;
+      --line: #51443b;
+      --surface: #292522;
+      --canvas: #1f1b18;
+      --accent: #d7784d;
+      --accent-dark: #bd6038;
+      --accent-soft: #49352c;
+      --good: #8ed3af;
+      --bad: #ff9a8b;
+    }
+
+    body.full-page {
+      width: 100%;
+      max-height: none;
+      min-height: 100vh;
+      background:
+        linear-gradient(180deg, rgba(19, 38, 58, .22), rgba(17, 34, 52, .48)),
+        url("assets/balaji-background.png") center 98px / cover fixed,
+        #304b66;
+    }
+
+    header {
+      padding: 18px 20px 16px;
+      color: #fff;
+      background: linear-gradient(125deg, #7d2c12, #bd6027);
+    }
+
+    @keyframes page-enter {
+      from { opacity: 0; transform: translateY(-12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes card-enter {
+      from { opacity: 0; transform: translateY(18px) scale(.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    body.full-page header {
+      padding: 26px max(24px, calc((100vw - 940px) / 2));
+      background: rgba(57, 34, 24, .78);
+      box-shadow: 0 6px 24px rgba(28, 17, 13, .2);
+      backdrop-filter: blur(8px);
+      animation: page-enter .55s ease-out both;
+    }
+
+    .brand-row { display: flex; align-items: center; justify-content: space-between; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .theme-control { position: relative; }
+    .theme-toggle {
+      display: grid;
+      width: 34px;
+      min-height: 34px;
+      place-items: center;
+      padding: 6px;
+      border-color: rgba(255, 255, 255, .48);
+      background: rgba(255, 255, 255, .12);
+      color: #fff;
+    }
+    .theme-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+    .theme-toggle:hover { background: rgba(255, 255, 255, .23); }
+    body[data-theme="dark"] .theme-toggle {
+      border-color: #77685b;
+      background: #302b27;
+      color: var(--ink);
+    }
+    .theme-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      z-index: 20;
+      width: 180px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 8px 26px rgba(28, 17, 13, .22);
+    }
+    .theme-menu[hidden] { display: none; }
+    .theme-menu label { display: block; margin-bottom: 6px; }
+    h1 { margin: 0; font-size: 18px; letter-spacing: .1px; }
+    .brand-mark { font-size: 21px; }
+    header p { margin: 6px 0 0; color: #ffede1; font-size: 12px; }
+
+    main { padding: 14px; }
+    body.full-page main {
+      width: min(940px, 100%);
+      margin: 26px auto;
+      padding: 0 18px;
+    }
+
+    .card {
+      margin-bottom: 12px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface);
+      box-shadow: 0 2px 8px rgba(67, 43, 26, .04);
+    }
+
+    body[data-theme="dark"] label { color: #decfc1; }
+    body[data-theme="dark"] input,
+    body[data-theme="dark"] select,
+    body[data-theme="dark"] textarea,
+    body[data-theme="dark"] button,
+    body[data-theme="dark"] .service-choice {
+      border-color: #5b4e43;
+      background-color: #302b27;
+      color: var(--ink);
+    }
+    body[data-theme="dark"] button.primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #241710;
+    }
+    body[data-theme="dark"] button.danger { color: var(--bad); }
+    body[data-theme="dark"] .pilgrim-row { border-color: #51443b; }
+    body[data-theme="dark"] .notice { background: #49352c; color: #f0d7c6; }
+    body[data-theme="dark"] #status[data-kind="error"] { background: #442b28; }
+
+    body.full-page .card {
+      padding: 20px;
+      border-color: rgba(255, 255, 255, .72);
+      background: rgba(255, 252, 247, .95);
+      box-shadow: 0 12px 35px rgba(37, 22, 16, .2);
+      transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease;
+      animation: card-enter .5s ease-out backwards;
+    }
+
+    body.full-page[data-theme="dark"] .card {
+      border-color: rgba(215, 195, 176, .24);
+      background: rgba(37, 32, 29, .96);
+    }
+
+    body.full-page .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 17px 40px rgba(37, 22, 16, .26);
+    }
+
+    body.full-page main > .card:nth-child(1) { animation-delay: .08s; }
+    body.full-page main > .card:nth-child(2) { animation-delay: .16s; }
+    body.full-page main > .card:nth-child(3) { animation-delay: .24s; }
+    body.full-page main > .card:nth-child(4) { animation-delay: .32s; }
+
+    .full-page-button {
+      min-height: 30px;
+      padding: 5px 9px;
+      border-color: rgba(255, 255, 255, .48);
+      background: rgba(255, 255, 255, .12);
+      color: #fff;
+      font-size: 11px;
+    }
+    .full-page-button:hover { transform: translateY(-1px); background: rgba(255, 255, 255, .23); }
+    body.full-page .full-page-button { display: none; }
+
+    h2 { margin: 0 0 10px; font-size: 14px; }
+    .subtle { color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+    .field.full { grid-column: 1 / -1; }
+    label { color: #594d43; font-size: 11px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%;
+      min-height: 34px;
+      padding: 7px 9px;
+      border: 1px solid #dcd0c3;
+      border-radius: 7px;
+      outline: none;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      transition: border-color .16s ease, box-shadow .16s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(156, 61, 28, .12);
+    }
+    textarea { min-height: 55px; resize: vertical; }
+
+    .button-row { display: flex; gap: 7px; margin-top: 10px; }
+    button {
+      min-height: 34px;
+      padding: 7px 11px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease;
+    }
+    button:hover { transform: translateY(-1px); border-color: #cbb8a4; background: #fdfaf7; }
+    button:active { transform: translateY(0) scale(.98); }
+    button.primary { flex: 1; border-color: var(--accent); background: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-dark); }
+    button.danger { color: var(--bad); }
+    button.small { min-height: 28px; padding: 4px 8px; font-size: 11px; }
+    button:disabled { opacity: .55; cursor: default; }
+
+    #pilgrim-list { display: grid; gap: 7px; }
+    .pilgrim-row {
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr) auto auto auto;
+      align-items: center;
+      gap: 6px;
+      padding: 8px;
+      border: 1px solid #eee5db;
+      border-radius: 8px;
+    }
+    .pilgrim-row input[type="checkbox"] { width: 15px; min-height: 15px; margin: 0; accent-color: var(--accent); }
+    .pilgrim-name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .pilgrim-meta { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; font-weight: 400; }
+    .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    #profile-form { margin-top: 12px; padding-top: 12px; border-top: 1px solid #f0e9e1; }
+    #profile-form[hidden] { display: none; }
+    #status { min-height: 16px; margin: 8px 1px 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    #status[data-kind="success"] { color: var(--good); }
+    #status[data-kind="error"] {
+      padding: 7px 8px;
+      border: 1px solid #f1c5bf;
+      border-radius: 7px;
+      background: #fff0ee;
+      color: var(--bad);
+    }
+    .notice { padding: 9px 10px; border-radius: 7px; background: var(--accent-soft); color: #684128; font-size: 11px; line-height: 1.45; }
+    .backup-input { margin-top: 9px; }
+    .footer { padding: 2px 4px 8px; text-align: center; }
+    .hidden-file { display: none; }
+    #alert-service-list { display: grid; max-height: 230px; gap: 6px; overflow-y: auto; margin: 10px 0; }
+    .service-choice {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 9px;
+      border: 1px solid #eee5db;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .service-choice input[type="checkbox"] {
+      width: 15px;
+      min-width: 15px;
+      min-height: 15px;
+      margin: 1px 0 0;
+      padding: 0;
+      accent-color: var(--accent);
+    }
+    .service-choice span { font-size: 12px; line-height: 1.35; }
+    #alert-status { min-height: 16px; margin: 8px 1px 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    #alert-status[data-kind="success"] { color: var(--good); }
+    #alert-status[data-kind="error"] { color: var(--bad); }
+    .readiness-list { display: grid; gap: 7px; }
+    .readiness-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px;
+      border: 1px solid #eee5db;
+      border-radius: 8px;
+    }
+    body[data-theme="dark"] .readiness-row { border-color: #51443b; }
+    .readiness-person { min-width: 0; }
+    .readiness-person strong { display: block; overflow-wrap: anywhere; }
+    .readiness-missing { margin-top: 3px; color: var(--muted); font-size: 10px; line-height: 1.4; }
+    .readiness-state { flex: 0 0 auto; color: var(--good); font-size: 10px; font-weight: 700; }
+    .readiness-state.incomplete { color: var(--bad); }
+    .resource-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 14px; }
+    .resource-links a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      body.full-page *,
+      body.full-page *::before,
+      body.full-page *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-row">
+      <h1>TTD Pilgrim Assistant</h1>
+      <div class="header-actions">
+        <div id="theme-control" class="theme-control">
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Choose color theme" title="Choose color theme" aria-expanded="false" aria-controls="theme-menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.5"></circle>
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+            </svg>
+          </button>
+          <div id="theme-menu" class="theme-menu" hidden>
+            <label for="theme-select">Color theme</label>
+            <select id="theme-select">
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </div>
+        </div>
+        <button id="open-full-page" class="full-page-button" type="button">Open full page ↗</button>
+      </div>
+    </div>
+    <p>Prepare your details. Review and complete every booking yourself.</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="section-heading">
+        <h2>Pilgrims</h2>
+        <span class="subtle" id="pilgrim-count">0 saved</span>
+      </div>
+      <div id="pilgrim-list"></div>
+      <div class="button-row">
+        <button id="new-pilgrim" type="button">Add pilgrim</button>
+        <button id="fill-form" class="primary" type="button">Fill open TTD form</button>
+      </div>
+
+      <form id="profile-form" hidden novalidate>
+        <h2 id="profile-form-title">Add a pilgrim</h2>
+        <div class="field-grid">
+          <div class="field full">
+            <label for="p-name">Full name</label>
+            <input id="p-name" name="name" autocomplete="name" required maxlength="100">
+          </div>
+          <div class="field">
+            <label for="p-age">Age</label>
+            <input id="p-age" name="age" type="number" min="0" max="120" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="p-gender">Gender</label>
+            <select id="p-gender" name="gender">
+              <option value="">Not set</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="p-id-type">Photo ID Proof</label>
+            <select id="p-id-type" name="identityType">
+              <option value="">Not set</option>
+              <option value="Aadhaar">Aadhaar</option>
+              <option value="Passport">Passport</option>
+              <option value="Voter ID">Voter ID</option>
+              <option value="Driving Licence">Driving Licence</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="p-id-number">Photo ID Number</label>
+            <input id="p-id-number" name="identityNumber" autocomplete="off" maxlength="40">
+          </div>
+          <div class="field">
+            <label for="p-country">Country / nationality</label>
+            <input id="p-country" name="country" autocomplete="country-name" maxlength="80">
+          </div>
+          <div class="field">
+            <label for="p-passport">Passport number</label>
+            <input id="p-passport" name="passportNumber" autocomplete="off" maxlength="40">
+          </div>
+          <div class="field">
+            <label for="p-visa">Visa / OCI details</label>
+            <input id="p-visa" name="visaDetails" autocomplete="off" maxlength="80">
+          </div>
+          <div class="field full">
+            <label for="p-address">Address</label>
+            <textarea id="p-address" name="address" autocomplete="street-address" maxlength="300"></textarea>
+          </div>
+        </div>
+        <div class="button-row">
+          <button class="primary" type="submit">Save pilgrim</button>
+          <button id="cancel-edit" type="button">Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Profile readiness</h2>
+      <p class="subtle">A personal completeness check, not an official TTD requirement or booking guarantee.</p>
+      <div id="readiness-list" class="readiness-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Family groups</h2>
+      <div class="field">
+        <label for="group-select">Saved group</label>
+        <select id="group-select">
+          <option value="">Choose a group</option>
+        </select>
+      </div>
+      <div class="button-row">
+        <button id="load-group" type="button">Select group</button>
+        <button id="delete-group" class="danger" type="button">Delete group</button>
+      </div>
+      <div class="field" style="margin-top: 9px">
+        <label for="group-name">Save selected pilgrims as a group</label>
+        <input id="group-name" maxlength="60" placeholder="e.g. Family trip">
+      </div>
+      <button id="save-group" class="primary" type="button" style="width: 100%; margin-top: 8px">Save group</button>
+    </section>
+
+    <section class="card">
+      <h2>General details</h2>
+      <p class="subtle">Optional details used when a matching field is available.</p>
+      <div class="field-grid">
+        <div class="field"><label for="g-email">Email</label><input id="g-email" type="email" autocomplete="email"></div>
+        <div class="field"><label for="g-phone">Mobile</label><input id="g-phone" type="tel" autocomplete="tel"></div>
+        <div class="field"><label for="g-city">City</label><input id="g-city" autocomplete="address-level2"></div>
+        <div class="field"><label for="g-state">State</label><input id="g-state" autocomplete="address-level1"></div>
+        <div class="field"><label for="g-country">Country</label><input id="g-country" autocomplete="country-name"></div>
+        <div class="field"><label for="g-postal">Postal code</label><input id="g-postal" autocomplete="postal-code"></div>
+        <div class="field full"><label for="g-gothram">Gothram</label><input id="g-gothram"></div>
+      </div>
+      <button id="save-general" type="button" style="width: 100%; margin-top: 9px">Save general details</button>
+    </section>
+
+    <section class="card">
+      <h2>Booking opening notifications</h2>
+      <p class="notice">Choose services from TTD's official list and release notices. The extension checks public notices hourly and alerts against TTD's published opening time (IST); an alert may be up to an hour late. It does not check live ticket inventory or guarantee availability. Chrome must be running.</p>
+      <div id="alert-service-list" aria-label="TTD booking services">
+        <p class="subtle">Loading services from the official TTD portal…</p>
+      </div>
+      <div class="button-row">
+        <button id="refresh-alert-services" type="button">Refresh services</button>
+        <button id="save-alert-services" class="primary" type="button">Save alert services</button>
+      </div>
+      <div id="alert-status" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card">
+      <h2>Encrypted backup</h2>
+      <p class="notice">Backups can contain sensitive identity details. They are encrypted with your passphrase before download. This passphrase protects the backup only; it is not needed to use the extension.</p>
+      <div class="field backup-input">
+        <label for="backup-passphrase">Backup passphrase (8+ characters)</label>
+        <input id="backup-passphrase" type="password" minlength="8" autocomplete="new-password">
+      </div>
+      <div class="button-row">
+        <button id="export-backup" type="button">Export backup</button>
+        <button id="choose-backup" type="button">Restore backup</button>
+        <input class="hidden-file" id="backup-file" type="file" accept="application/json,.json">
+      </div>
+    </section>
+
+    <div id="status" role="status" aria-live="polite"></div>
+    <div class="footer subtle">
+      <p>Stored in this browser only. This independent tool is not affiliated with TTD.</p>
+      <nav class="resource-links" aria-label="Project information">
+        <a href="help.html" target="_blank" rel="noopener">Help</a>
+        <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>
+        <a href="LICENSE" target="_blank" rel="noopener">Open source · MIT</a>
+      </nav>
+    </div>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -21,14 +21,15 @@
 
   <section>
     <h2>Information stored on your device</h2>
-    <p>Pilgrim profiles, family groups, general details, selected services, alert state, and appearance preference are stored in Chrome local storage on this device. The extension does not send profile data to the project maintainers or a third-party account service. Local browser storage is not encrypted at rest.</p>
+    <p>Pilgrim profiles, family groups, general details, selected services, alert state, and appearance preference are stored in Chrome local storage on this device. This includes any saved photo ID/identity numbers (including Aadhaar numbers), passport numbers, and visa details. Chrome local storage is not encrypted at rest; anyone with access to the browser profile or device may be able to read these values. Save them only on a device you control. The extension does not send profile data to the project maintainers or a third-party account service.</p>
+    <p>The extension does not read or store Aadhaar-card image or PDF files. If a TTD booking form requests a document, choose it directly using the file picker on TTD's page. The TTD page handles any subsequent upload; the extension does not access or forward the selected file.</p>
     <p>Encrypted backup files are encrypted in the browser with PBKDF2-SHA-256 and AES-GCM. The backup passphrase is not an extension password and is not transmitted; if you forget it, the backup cannot be restored.</p>
   </section>
 
   <section>
     <h2>Network requests and permissions</h2>
     <p>When you open the booking-alert section or enable alerts, the extension can request public service and release-notice data from the official TTD portal. Those requests omit credentials and do not include your pilgrim profiles. Browser notifications and hourly alarms are used only for the optional release reminders.</p>
-    <p>The extension runs its autofill prompt on supported TTD booking domains. Filling occurs only when you activate it and is limited to matching fields that are empty. No analytics, account login, paid pass, API key, or access token is used.</p>
+    <p>The extension runs its autofill prompt on supported TTD booking domains. Filling occurs only when you activate it and is limited to matching fields that are empty. Autofilled values are placed into the TTD page; TTD may process them under its own privacy practices. The extension does not submit the form. No analytics, account login, paid pass, API key, or access token is used.</p>
   </section>
 
   <section>

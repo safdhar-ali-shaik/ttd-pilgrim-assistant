@@ -9,7 +9,9 @@ TTD Pilgrim Assistant helps you prepare information and fill matching empty fiel
 3. Open the relevant booking form, select the pilgrims you intend to use, and choose **Fill open TTD form**.
 4. Review every field, correct anything that is missing or mismatched, and complete all official verification and payment steps yourself.
 
-The extension only fills recognized fields that are empty. It does not submit forms, reserve tickets, bypass CAPTCHA or OTP checks, or guarantee availability.
+The extension only fills recognized fields that are empty. Autofilled values are placed into the TTD page, which may process them under TTD's own privacy practices. The extension does not submit forms, reserve tickets, bypass CAPTCHA or OTP checks, or guarantee availability.
+
+If a TTD booking form asks for an Aadhaar card or another document, select it directly with the file picker on TTD's page. The extension does not read, store, or upload document files. TTD's site handles any upload you choose to complete.
 
 ## Features
 
@@ -19,5 +21,7 @@ The extension only fills recognized fields that are empty. It does not submit fo
 - Optional browser notifications based on TTD's published release notices. Public notices are checked hourly; these are not live inventory alerts.
 - Encrypted profile backup and restore, using a passphrase you choose for the backup file only.
 - No account, paid pass, API key, access token, or extension password is required.
+
+Saved identity numbers, passport numbers, and visa details are kept in Chrome local storage, which is not encrypted at rest. Save them only on a device you control.
 
 For data handling details, see [PRIVACY.md](./PRIVACY.md). The extension includes local HTML Help and Privacy pages for use inside Chrome.

@@ -17,7 +17,7 @@ const fieldPatterns = [
 ];
 
 const controls = () => Array.from(document.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea'))
-  .filter((element) => !element.disabled && element.getAttribute('aria-hidden') !== 'true' &&
+  .filter((element) => element.type !== 'file' && !element.disabled && element.getAttribute('aria-hidden') !== 'true' &&
     element.getClientRects().length > 0);
 
 const descriptorFor = (element) => {

@@ -1,0 +1,8 @@
+# Changelog
+
+## 1.0.2 - 2026-12-23
+
+- Exclude file inputs from generic autofill; select requested ID documents directly through TTD's own file picker.
+- Clarify that saved identity, passport, and visa details remain in Chrome local storage without encryption at rest.
+- Add an in-app warning and update the privacy, help, and landing-page guidance for sensitive details and document files.
+- Add README screenshots of the popup, full-page assistant, and autofill prompt. The sample ID number is redacted.

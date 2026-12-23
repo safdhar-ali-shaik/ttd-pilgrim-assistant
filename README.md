@@ -21,13 +21,19 @@ The content script runs on pages under `tirupatibalaji.ap.gov.in` and `ttdevasth
 
 ## Screenshots
 
-No product screenshots are included yet. Add genuine screenshots here after taking them with dummy data only:
+### Chrome extension popup
 
-- `[Screenshot placeholder: Chrome extension popup with the assistant controls visible]`
-- `[Screenshot placeholder: full-page assistant with fictional pilgrim details]`
-- `[Screenshot placeholder: autofill prompt on a supported TTD page with dummy data]`
+![TTD Pilgrim Assistant open in the Chrome extension popup.](docs/screenshots/extension-popup.png)
 
-Do not include real pilgrim or identity data. To make these screenshots, open the extension popup, open the assistant full-page view, and use the prompt on a supported TTD page with dummy data. Review each image for personal information before sharing.
+### Full-page assistant
+
+![Full-page TTD Pilgrim Assistant with sample profile fields; the ID number is redacted.](docs/screenshots/full-page-assistant.png)
+
+### Autofill prompt
+
+![The TTD Autofill prompt displayed over a supported TTD page.](docs/screenshots/ttd-autofill-prompt.png)
+
+The full-page screenshot's sample ID number is redacted. Do not enter real pilgrim or identity data in screenshots shared publicly.
 
 ## Install
 
@@ -63,17 +69,21 @@ No. It does not submit forms, reserve tickets, solve CAPTCHA, handle OTPs, make 
 
 Profiles, groups, general details, alert settings and appearance preference are stored in Chrome local storage on your device. This storage is not encrypted at rest. The optional backup file is encrypted in the browser with a passphrase; that passphrase is not transmitted.
 
+### Can I upload an Aadhaar card through the extension?
+
+No. If a TTD form asks for an identity document, choose it directly with that page's own file picker. The extension does not read or store Aadhaar images or PDFs; TTD's page handles any upload. Use only the file formats accepted by the current TTD form.
+
 ### What network requests does the extension make?
 
-When loading services or checking optional alerts, it requests public service/release-notice data from the official TTD portal. Those requests omit credentials and do not include pilgrim profiles. The extension does not send profile data to the project maintainers or a third-party account service.
+When loading services or checking optional alerts, it requests public service/release-notice data from the official TTD portal. Those requests omit credentials and do not include pilgrim profiles. Autofill places selected details into the active TTD page but never submits the form.
 
 For more information, see the [GitHub Pages landing page](https://safdhar-ali-shaik.github.io/ttd-pilgrim-assistant/), [help guide](./HELP.md), and [privacy policy](./PRIVACY.md).
 
 ## Privacy and safety
 
-Profile data, groups, general details, alert preferences, and appearance preference are stored in Chrome local storage on this device. Profile data is not sent to a server. Local browser storage is not encrypted at rest; use a device account you trust and remove profiles you no longer need. Encrypted backups use PBKDF2-SHA-256 and AES-GCM. Keep the backup passphrase safe: it cannot be recovered if forgotten.
+Profiles, groups, general details, alert preferences, and appearance preference are stored in Chrome local storage on this device. Saved photo ID/identity numbers (including Aadhaar numbers), passport numbers, and visa details are included and are not encrypted at rest. Save them only on a device you control. The extension does not sync profile data to its maintainers or an account service. When you activate autofill, selected details are placed in the TTD page, which may process them under TTD's own privacy practices. Encrypted backups use PBKDF2-SHA-256 and AES-GCM. Keep the backup passphrase safe: it cannot be recovered if forgotten.
 
-Filling happens only after you click the button. The extension does not select slots, submit forms, solve CAPTCHA, request OTPs, make payments, monitor live availability, or guarantee a booking. Always verify details and follow TTD's official process. See [PRIVACY.md](./PRIVACY.md) for data and permissions details.
+Filling happens only after you click the button. The extension does not select slots, submit forms, solve CAPTCHA, request OTPs, make payments, monitor live availability, or guarantee a booking. It does not read, store, or upload Aadhaar-card files; if a TTD form requests a document, select it directly through TTD's own file picker. Always verify details and follow TTD's official process. See [PRIVACY.md](./PRIVACY.md) for data and permissions details.
 
 ## Contributing
 

@@ -142,8 +142,8 @@
 
     <section id="privacy">
       <h2>Privacy and safety</h2>
-      <p>Profiles, family groups, general details, alert settings, and appearance preference are stored in Chrome local storage on this device. That browser storage is not encrypted at rest. The extension does not send profile data to the project maintainers or a third-party account service.</p>
-      <p>Optional alert checks request public service and release-notice data from TTD. These requests omit credentials and do not include pilgrim profiles. Backups are encrypted in the browser using PBKDF2-SHA-256 and AES-GCM; the backup passphrase is not transmitted. Keep it safe, because it cannot be recovered if forgotten.</p>
+      <p>Profiles, family groups, general details, alert settings, and appearance preference are stored in Chrome local storage on this device. Saved ID numbers, including Aadhaar numbers, are not encrypted at rest. Save them only on a device you control. The extension does not sync profile data to its maintainers or an account service. When you activate autofill, selected details are placed in the TTD page, which may process them under TTD's own privacy practices.</p>
+      <p>The extension does not read or store Aadhaar-card image or PDF files. If TTD asks for a document, select it directly using TTD's own file picker; TTD's page handles any upload. Optional alert checks request public service and release-notice data from TTD and do not include pilgrim profiles. Backups are encrypted in the browser using PBKDF2-SHA-256 and AES-GCM; the backup passphrase is not transmitted. Keep it safe, because it cannot be recovered if forgotten.</p>
       <p>Read the full <a href="https://github.com/safdhar-ali-shaik/ttd-pilgrim-assistant/blob/main/PRIVACY.md">privacy information</a>.</p>
     </section>
 
@@ -163,7 +163,11 @@
       </div>
       <div class="faq-item">
         <h3>Where is my pilgrim data stored?</h3>
-        <p>In Chrome local storage on your device. It is not encrypted at rest. Optional backup files are encrypted with your chosen passphrase.</p>
+        <p>In Chrome local storage on your device, including saved ID numbers. This storage is not encrypted at rest. The extension does not read or store document files; select any requested document directly on TTD's page. Optional backup files are encrypted with your chosen passphrase.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Can I upload an Aadhaar card through the extension?</h3>
+        <p>No. If a TTD form asks for an identity document, choose it directly with that page's own file picker. The extension does not read or store document files; TTD's page handles any upload. Use only the formats accepted by the current TTD form.</p>
       </div>
       <div class="faq-item">
         <h3>Does autofill work on every TTD booking form?</h3>

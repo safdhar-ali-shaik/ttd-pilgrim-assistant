@@ -7,10 +7,10 @@ Free, open-source Chrome extension for Tirupati and Tirumala pilgrims: save pilg
 ## Features
 
 - Save and edit multiple pilgrim profiles, including international-traveller details.
-- Select individual pilgrims, save family groups, and retain general contact/address details with a group.
+- Save family groups with shared contact/address details. Autofill uses the selected group's pilgrims and details; with no group selected, it uses individually selected pilgrims.
 - Check core profile completeness before using autofill. This checklist is a convenience, not an official TTD requirement or booking guarantee.
 - Fill recognized, currently empty fields when you choose **Fill open TTD form**. Supported field types include pilgrim name, age, gender, identity type/number, passport and visa details, address and country, plus general email, phone, city, state, postal code and Gothram. Existing values are left unchanged.
-- Open the assistant as a centered full-page tab with the supplied Balaji image, or use the autofill prompt shown on supported TTD pages.
+- Open the assistant as a centered full-page tab with the supplied Balaji image, or use the draggable autofill prompt shown on supported TTD pages.
 - Choose a light or dark appearance.
 - Select services from the current official TTD service list to receive browser notifications based on published release notices. Public notices are checked hourly; alerts may be up to an hour late and are not live inventory alerts.
 - Export and restore a backup encrypted with a passphrase you choose. This passphrase protects the backup file only.

@@ -29,6 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
     version: 1,
     pilgrims: [],
     groups: [],
+    activeGroupId: '',
     selectedPilgrimIds: [],
     generalDetails: {}
   };
@@ -283,6 +284,9 @@ document.addEventListener('DOMContentLoaded', () => {
       version: 1,
       pilgrims: normalizedPilgrims,
       groups: normalizedGroups,
+      activeGroupId: normalizedGroups.some((group) => group.id === source.activeGroupId)
+        ? source.activeGroupId
+        : '',
       selectedPilgrimIds: selected.filter((id) => normalizedPilgrims.some((person) => person.id === id)),
       generalDetails: normalizeGeneral(source.generalDetails)
     };
@@ -376,6 +380,7 @@ document.addEventListener('DOMContentLoaded', () => {
       checkbox.checked = data.selectedPilgrimIds.includes(person.id);
       checkbox.setAttribute('aria-label', `Select ${person.name} for autofill`);
       checkbox.addEventListener('change', async () => {
+        data.activeGroupId = '';
         if (checkbox.checked) {
           if (!data.selectedPilgrimIds.includes(person.id)) data.selectedPilgrimIds.push(person.id);
         } else {
@@ -410,6 +415,7 @@ document.addEventListener('DOMContentLoaded', () => {
       duplicate.setAttribute('aria-label', `Duplicate ${person.name}`);
       duplicate.addEventListener('click', async () => {
         const copy = { ...person, id: makeId(), name: `${person.name} (copy)`, identityNumber: '', passportNumber: '', visaDetails: '' };
+        data.activeGroupId = '';
         data.pilgrims.push(copy);
         data.selectedPilgrimIds.push(copy.id);
         try {
@@ -445,11 +451,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const renderGroups = () => {
     const select = $('group-select');
-    const previousValue = select.value;
     select.replaceChildren(new Option('Choose a group', ''));
     data.groups.forEach((group) => select.add(new Option(group.name, group.id)));
-    if (data.groups.some((group) => group.id === previousValue)) select.value = previousValue;
+    if (data.groups.some((group) => group.id === data.activeGroupId)) select.value = data.activeGroupId;
     $('delete-group').disabled = data.groups.length === 0;
+  };
+
+  const activateGroup = async (group) => {
+    data.activeGroupId = group ? group.id : '';
+    if (group) {
+      data.selectedPilgrimIds = group.pilgrimIds.filter((id) => data.pilgrims.some((person) => person.id === id));
+      data.generalDetails = { ...group.generalDetails };
+      populateGeneral();
+    }
+    await saveData(group ? `Selected ${group.name}. Review details before autofilling.` : 'Individual pilgrim selection active.');
   };
 
   const openEditor = (person) => {
@@ -485,6 +500,7 @@ document.addEventListener('DOMContentLoaded', () => {
       data.pilgrims = data.pilgrims.map((person) => person.id === editingId ? { ...person, ...profile } : person);
     } else {
       const person = { ...profile, id: makeId() };
+      data.activeGroupId = '';
       data.pilgrims.push(person);
       data.selectedPilgrimIds.push(person.id);
     }
@@ -525,6 +541,11 @@ document.addEventListener('DOMContentLoaded', () => {
   $('save-general').addEventListener('click', async () => {
     for (const [key, input] of Object.entries(generalFields)) {
       data.generalDetails[key] = input.value.trim();
+    }
+    if (data.activeGroupId) {
+      data.groups = data.groups.map((group) => group.id === data.activeGroupId
+        ? { ...group, generalDetails: { ...data.generalDetails } }
+        : group);
     }
     try {
       await saveData('General details saved.');
@@ -592,6 +613,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     if (existing) data.groups = data.groups.map((item) => item.id === existing.id ? group : item);
     else data.groups.push(group);
+    data.activeGroupId = group.id;
     try {
       await saveData('Family group saved.');
       $('group-select').value = group.id;
@@ -601,17 +623,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  $('group-select').addEventListener('change', async () => {
+    const group = data.groups.find((item) => item.id === $('group-select').value);
+    try {
+      await activateGroup(group);
+    } catch (error) {
+      showStatus(`Could not select group: ${error.message}`, 'error');
+    }
+  });
+
   $('load-group').addEventListener('click', async () => {
     const group = data.groups.find((item) => item.id === $('group-select').value);
     if (!group) {
       showStatus('Choose a saved group first.', 'error');
       return;
     }
-    data.selectedPilgrimIds = group.pilgrimIds.filter((id) => data.pilgrims.some((person) => person.id === id));
-    data.generalDetails = { ...group.generalDetails };
-    populateGeneral();
     try {
-      await saveData(`Selected ${group.name}. Review details before autofilling.`);
+      await activateGroup(group);
     } catch (error) {
       showStatus(`Could not load group: ${error.message}`, 'error');
     }
@@ -624,6 +652,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     data.groups = data.groups.filter((group) => group.id !== groupId);
+    if (data.activeGroupId === groupId) data.activeGroupId = '';
     try {
       await saveData('Family group deleted.');
     } catch (error) {
@@ -632,7 +661,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   $('fill-form').addEventListener('click', () => {
-    const selected = data.pilgrims.filter((person) => data.selectedPilgrimIds.includes(person.id));
+    const group = data.groups.find((item) => item.id === data.activeGroupId);
+    const selectedIds = group ? group.pilgrimIds : data.selectedPilgrimIds;
+    const selected = data.pilgrims.filter((person) => selectedIds.includes(person.id));
     if (selected.length === 0) {
       showStatus('Select at least one pilgrim to fill.', 'error');
       return;
@@ -646,7 +677,7 @@ document.addEventListener('DOMContentLoaded', () => {
       chrome.tabs.sendMessage(tab.id, {
         type: 'TTD_ASSIST_FILL',
         pilgrims: selected,
-        generalDetails: data.generalDetails
+        generalDetails: group ? group.generalDetails : data.generalDetails
       }, (response) => {
         const error = chrome.runtime.lastError;
         if (error) {

@@ -130,6 +130,22 @@ const fillForm = (pilgrims, generalDetails) => {
   return filled;
 };
 
+const getSavedAutofillData = (saved) => {
+  const people = Array.isArray(saved.pilgrims) ? saved.pilgrims : [];
+  const group = Array.isArray(saved.groups)
+    ? saved.groups.find((item) => item && item.id === saved.activeGroupId)
+    : null;
+  const ids = group
+    ? (Array.isArray(group.pilgrimIds) ? group.pilgrimIds : [])
+    : (Array.isArray(saved.selectedPilgrimIds) ? saved.selectedPilgrimIds : []);
+  return {
+    pilgrims: people.filter((person) => person && ids.includes(person.id)),
+    generalDetails: group && group.generalDetails && typeof group.generalDetails === 'object'
+      ? group.generalDetails
+      : (saved.generalDetails || {})
+  };
+};
+
 const mountAutofillPrompt = () => {
   const host = document.createElement('div');
   host.id = 'ttd-pilgrim-assistant-prompt';
@@ -148,11 +164,13 @@ const mountAutofillPrompt = () => {
       color: #fffaf3;
       font: 13px/1.45 "Segoe UI", Arial, sans-serif;
     }
-    .heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .heading { display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:grab; touch-action:none; user-select:none; }
+    .heading:active, .collapsed:active { cursor:grabbing; }
     .title { font-size:14px; font-weight:700; }
     .close {
       width:26px; height:26px; padding:0; border:0; border-radius:7px;
       background:rgba(255,255,255,.1); color:#fff; font-size:18px; cursor:pointer;
+      touch-action:manipulation;
     }
     .detail { margin:7px 0 12px; color:#e7d5c6; font-size:12px; }
     .actions { display:flex; gap:7px; }
@@ -172,7 +190,7 @@ const mountAutofillPrompt = () => {
     .collapsed {
       padding:10px 13px; border:1px solid rgba(255,255,255,.2); border-radius:999px;
       background:#30231f; box-shadow:0 6px 22px rgba(0,0,0,.25); color:#fff;
-      font:600 12px "Segoe UI", Arial, sans-serif; cursor:pointer;
+      font:600 12px "Segoe UI", Arial, sans-serif; cursor:grab; touch-action:none; user-select:none;
     }
     @media (max-width:480px) { .panel { width:min(292px, calc(100vw - 56px)); } }
   `;
@@ -187,7 +205,9 @@ const mountAutofillPrompt = () => {
   close.type = 'button';
   close.className = 'close';
   close.setAttribute('aria-label', 'Minimize autofill assistant');
+  close.title = 'Minimize autofill assistant';
   close.textContent = '×';
+  heading.title = 'Drag to move the autofill assistant';
   heading.append(title, close);
 
   const detail = document.createElement('p');
@@ -213,6 +233,7 @@ const mountAutofillPrompt = () => {
   const collapsed = document.createElement('button');
   collapsed.type = 'button';
   collapsed.className = 'collapsed';
+  collapsed.title = 'Drag to move, or click to reopen the autofill assistant';
   collapsed.textContent = 'TTD Autofill';
   collapsed.hidden = true;
   shadow.append(style, panel, collapsed);
@@ -221,6 +242,57 @@ const mountAutofillPrompt = () => {
     status.textContent = message;
     status.classList.toggle('error', Boolean(isError));
   };
+  const setPosition = (left, top) => {
+    const maxLeft = Math.max(0, window.innerWidth - host.offsetWidth);
+    const maxTop = Math.max(0, window.innerHeight - host.offsetHeight);
+    host.style.left = `${Math.min(maxLeft, Math.max(0, left))}px`;
+    host.style.top = `${Math.min(maxTop, Math.max(0, top))}px`;
+    host.style.right = 'auto';
+    host.style.bottom = 'auto';
+  };
+  let suppressCollapsedClick = false;
+  const makeDraggable = (handle, shouldIgnore) => {
+    let drag = null;
+    handle.addEventListener('pointerdown', (event) => {
+      if (!event.isPrimary || event.button !== 0 || (shouldIgnore && shouldIgnore(event))) return;
+      const rect = host.getBoundingClientRect();
+      drag = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        left: rect.left,
+        top: rect.top,
+        moved: false
+      };
+      handle.setPointerCapture(event.pointerId);
+    });
+    handle.addEventListener('pointermove', (event) => {
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      const deltaX = event.clientX - drag.startX;
+      const deltaY = event.clientY - drag.startY;
+      if (Math.abs(deltaX) + Math.abs(deltaY) < 3) return;
+      drag.moved = true;
+      if (handle === collapsed) suppressCollapsedClick = true;
+      setPosition(drag.left + deltaX, drag.top + deltaY);
+      event.preventDefault();
+    });
+    const stopDragging = (event) => {
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      const moved = drag.moved;
+      drag = null;
+      if (handle === collapsed && moved) {
+        window.setTimeout(() => { suppressCollapsedClick = false; }, 0);
+      }
+    };
+    handle.addEventListener('pointerup', stopDragging);
+    handle.addEventListener('pointercancel', stopDragging);
+  };
+  makeDraggable(heading, (event) => close.contains(event.target));
+  makeDraggable(collapsed);
+  window.addEventListener('resize', () => {
+    const rect = host.getBoundingClientRect();
+    setPosition(rect.left, rect.top);
+  });
   const updateCount = () => {
     chrome.storage.local.get(['ttdData'], (result) => {
       const error = chrome.runtime.lastError;
@@ -231,9 +303,8 @@ const mountAutofillPrompt = () => {
         return;
       }
       const saved = result.ttdData && typeof result.ttdData === 'object' ? result.ttdData : {};
-      const people = Array.isArray(saved.pilgrims) ? saved.pilgrims : [];
-      const selectedIds = Array.isArray(saved.selectedPilgrimIds) ? saved.selectedPilgrimIds : [];
-      const selectedCount = people.filter((person) => person && selectedIds.includes(person.id)).length;
+      const { pilgrims } = getSavedAutofillData(saved);
+      const selectedCount = pilgrims.length;
       detail.textContent = selectedCount
         ? `${selectedCount} selected pilgrim${selectedCount === 1 ? '' : 's'} ready. Review all filled details before continuing.`
         : 'No pilgrims selected yet. Add details to use autofill.';
@@ -244,10 +315,15 @@ const mountAutofillPrompt = () => {
   close.addEventListener('click', () => {
     panel.hidden = true;
     collapsed.hidden = false;
+    const rect = host.getBoundingClientRect();
+    setPosition(rect.left, rect.top);
   });
   collapsed.addEventListener('click', () => {
+    if (suppressCollapsedClick) return;
     collapsed.hidden = true;
     panel.hidden = false;
+    const rect = host.getBoundingClientRect();
+    setPosition(rect.left, rect.top);
   });
   manageButton.addEventListener('click', () => {
     manageButton.disabled = true;
@@ -279,16 +355,14 @@ const mountAutofillPrompt = () => {
         return;
       }
       const saved = result.ttdData && typeof result.ttdData === 'object' ? result.ttdData : {};
-      const people = Array.isArray(saved.pilgrims) ? saved.pilgrims : [];
-      const selectedIds = Array.isArray(saved.selectedPilgrimIds) ? saved.selectedPilgrimIds : [];
-      const pilgrims = people.filter((person) => person && selectedIds.includes(person.id));
+      const { pilgrims, generalDetails } = getSavedAutofillData(saved);
       if (pilgrims.length === 0) {
         setStatus('Select at least one pilgrim in the assistant first.', true);
         fillButton.disabled = false;
         updateCount();
         return;
       }
-      const filled = fillForm(pilgrims, saved.generalDetails || {});
+      const filled = fillForm(pilgrims, generalDetails);
       if (filled === 0) {
         setStatus('No empty supported fields were found. Check the form or enter details manually.', true);
       } else {
@@ -299,6 +373,8 @@ const mountAutofillPrompt = () => {
   });
 
   document.documentElement.appendChild(host);
+  const initialPosition = host.getBoundingClientRect();
+  setPosition(initialPosition.left, initialPosition.top);
   updateCount();
 };
 

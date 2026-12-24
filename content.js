@@ -1,91 +1,392 @@
+(() => {
+if (window.__ttdPilgrimAssistantLoaded) return;
+window.__ttdPilgrimAssistantLoaded = true;
+
 const fieldPatterns = [
-  ['email', /email/],
-  ['phone', /mobile|phone|contact.?number/],
-  ['postalCode', /postal|zip.?code|pin.?code/],
-  ['gothram', /gothram/],
-  ['city', /city/],
-  ['state', /state|province/],
-  ['visaDetails', /visa|oci/],
-  ['identityType', /id.?type|identity.?type|proof.?type|photo.?id.?proof|document.?type|passport.?type/],
-  ['passportNumber', /passport(?:.?number|.?no\b)?/],
-  ['identityNumber', /aadhaar|aadhar|identity.?number|id.?number|id.?no\b|proof.?number|document.?number/],
-  ['age', /age/],
-  ['gender', /gender|sex/],
-  ['country', /country|nationality/],
-  ['address', /address/],
-  ['name', /pilgrim.?name|full.?name|name/]
+  ['email', /\b(?:pilgrim\s*email|email\s*id|e-?mail)\b/],
+  ['phone', /\b(?:mobile|phone|contact\s*(?:number|no\.?))\b/],
+  ['postalCode', /\b(?:postal|zip\s*code|pin\s*code|pincode)\b/],
+  ['gothram', /\b(?:goth?ram|goth?ra)\b/],
+  ['city', /\bcity\b/],
+  ['state', /\b(?:state|province)\b/],
+  ['visaDetails', /\b(?:visa|oci)\b/],
+  ['passportNumber', /\bpassport\s*(?:number|no\.?|#)\b|\bpassport\b(?!\s*type)/],
+  ['identityNumber', /\b(?:aadhaar|aadhar|uidai?)\b|\b(?:photo\s*)?(?:id|identity|proof|document)\s*(?:proof\s*)?(?:number|no\.?|#)\b/],
+  ['identityType', /\b(?:photo\s*)?(?:id|identity|proof|document)\s*(?:type|proof)\b|\bpassport\s*type\b|\bid\s*proof\b/],
+  ['age', /\bage\b/],
+  ['gender', /\b(?:gender|sex)\b/],
+  ['country', /\b(?:country|nationality)\b/],
+  ['address', /\baddress\b/],
+  ['name', /\b(?:pilgrim|devotee|sevak|spvr|full)\s*name\d*\b|\bf\s*name\d*\b|\bfname\d*\b|\bname\d*\b/]
 ];
 
-const controls = () => Array.from(document.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea'))
-  .filter((element) => element.type !== 'file' && !element.disabled && element.getAttribute('aria-hidden') !== 'true' &&
-    element.getClientRects().length > 0);
+const dropdownCategories = new Set(['gender', 'identityType', 'country', 'state', 'city']);
+
+const fillOrder = [
+  'age',
+  'identityType',
+  'identityNumber',
+  'passportNumber',
+  'visaDetails',
+  'name',
+  'gender',
+  'country',
+  'state',
+  'city',
+  'address',
+  'postalCode',
+  'email',
+  'phone',
+  'gothram'
+];
+
+const stateAliasGroups = [
+  ['odisha', 'orissa'],
+  ['puducherry', 'pondicherry'],
+  ['uttarakhand', 'uttaranchal'],
+  ['jammuandkashmir', 'jandk', 'jk'],
+  ['dadraandnagarhavelianddamananddiu', 'dadraandnagarhaveli', 'damananddiu']
+];
+
+const excludedNamePattern = /\b(?:user\s*name|username|father|mother|spouse|husband|wife|guardian|company|organization|organisation|bank|nominee|emergency|card\s*holder)\b/;
+
+const fillableInputTypes = new Set([
+  '',
+  'text',
+  'number',
+  'email',
+  'tel',
+  'search',
+  'url'
+]);
+
+const isElementVisible = (element) => {
+  if (!element || !element.isConnected) return false;
+  if (element.closest('.ng-hide, [hidden], [aria-hidden="true"]')) return false;
+  const style = window.getComputedStyle(element);
+  if (style.display === 'none' || style.visibility === 'hidden') return false;
+  const rect = element.getBoundingClientRect();
+  return rect.width > 0 && rect.height > 0;
+};
+
+const looksLikeCombobox = (element) => {
+  if (!element) return false;
+  if (element.getAttribute('role') === 'combobox') return true;
+  if (element.getAttribute('aria-haspopup') === 'listbox') return true;
+  if (element.getAttribute('aria-autocomplete') === 'list') return true;
+  if (element.hasAttribute('aria-expanded')) return true;
+  return false;
+};
+
+const isFillableControl = (element, options = {}) => {
+  if (!element || (!options.allowDisabled && element.disabled)) return false;
+  if (!isElementVisible(element)) return false;
+  if (element instanceof HTMLInputElement) {
+    const type = (element.type || '').toLowerCase();
+    if (!fillableInputTypes.has(type)) return false;
+    if (element.readOnly) {
+      if (looksLikeCombobox(element)) return true;
+      const category = classify(element);
+      return Boolean(category && dropdownCategories.has(category));
+    }
+    return true;
+  }
+  return element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement;
+};
+
+const controls = () => Array.from(document.querySelectorAll('input, select, textarea'))
+  .filter((element) => isFillableControl(element));
+
+const splitCamelCase = (value) => String(value || '')
+  .replace(/([a-z])([A-Z])/g, '$1 $2')
+  .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2');
+
+const findNearbyLabelText = (element) => {
+  let container = element.parentElement;
+  for (let depth = 0; depth < 2 && container; depth += 1) {
+    const controlCount = container.querySelectorAll('input, select, textarea').length;
+    if (controlCount === 1) {
+      const labelEl = container.querySelector('label, legend, [class*="label"]');
+      if (labelEl && !labelEl.contains(element)) {
+        const text = labelEl.textContent && labelEl.textContent.trim();
+        if (text && text.length <= 80) return text;
+      }
+    }
+    container = container.parentElement;
+  }
+  return '';
+};
 
 const descriptorFor = (element) => {
   const attributes = [
     element.name,
     element.id,
     element.getAttribute('placeholder'),
+    element.getAttribute('data-placeholder'),
     element.getAttribute('aria-label'),
     element.getAttribute('formcontrolname'),
-    element.getAttribute('autocomplete')
+    element.getAttribute('autocomplete'),
+    element.getAttribute('title'),
+    element.getAttribute('data-testid')
   ];
-  if (element.labels) {
+  let hasExplicitLabel = false;
+  if (element.labels && element.labels.length > 0) {
+    hasExplicitLabel = true;
     attributes.push(...Array.from(element.labels, (label) => label.textContent));
   }
   const labelledBy = element.getAttribute('aria-labelledby');
   if (labelledBy) {
-    attributes.push(...labelledBy.split(/\s+/).map((id) => document.getElementById(id)?.textContent || ''));
+    const labelledText = labelledBy.split(/\s+/).map((id) => document.getElementById(id)?.textContent || '').filter(Boolean);
+    if (labelledText.length > 0) {
+      hasExplicitLabel = true;
+      attributes.push(...labelledText);
+    }
   }
   const parentLabel = element.closest('label');
-  if (parentLabel) attributes.push(parentLabel.textContent);
-  return attributes.filter(Boolean).join(' ').toLowerCase().replace(/[_-]+/g, ' ');
+  if (parentLabel) {
+    hasExplicitLabel = true;
+    attributes.push(parentLabel.textContent);
+  }
+  if (!hasExplicitLabel) {
+    const nearby = findNearbyLabelText(element);
+    if (nearby) attributes.push(nearby);
+  }
+  return attributes
+    .filter(Boolean)
+    .map(splitCamelCase)
+    .join(' ')
+    .toLowerCase()
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 };
 
 const classify = (element) => {
   const descriptor = descriptorFor(element);
+  if (!descriptor) return null;
   if (/user.?name/.test(descriptor)) return null;
   const match = fieldPatterns.find(([, pattern]) => pattern.test(descriptor));
-  return match ? match[0] : null;
+  if (!match) return null;
+  const category = match[0];
+  if (category === 'name' && excludedNamePattern.test(descriptor)) return null;
+  if (category === 'identityType' && element instanceof HTMLInputElement && /\b(?:number|no\.?|#)\b/.test(descriptor)) {
+    return 'identityNumber';
+  }
+  return category;
 };
 
-const normalize = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const normalize = (value) => String(value || '')
+  .toLowerCase()
+  .replace(/&/g, 'and')
+  .replace(/[^a-z0-9]/g, '');
+
+const matchStateAlias = (wanted, candidate) => stateAliasGroups.some(
+  (group) => group.includes(wanted) && group.some((alias) => candidate === alias || candidate.includes(alias))
+);
+
+const matchOptionText = (wanted, optionValue, optionText, category) => {
+  if (!wanted) return 0;
+  if (optionValue === wanted || optionText === wanted) return 3;
+  const candidate = `${optionValue} ${optionText}`;
+  if (category === 'gender') {
+    if (wanted === 'male' && (optionValue === 'm' || optionText === 'm')) return 2;
+    if (wanted === 'female' && (optionValue === 'f' || optionText === 'f')) return 2;
+    if (wanted === 'other' && (optionValue === 'o' || optionText === 'o' || /other|transgender/.test(candidate))) return 2;
+  }
+  if (category === 'identityType') {
+    if (/aadhaar|aadhar|uid/.test(wanted) && /aadhaar|aadhar|uid/.test(candidate)) return 2;
+    if (/voter|epic/.test(wanted) && /voter|epic/.test(candidate)) return 2;
+    if (/driving|licen[cs]e|\bdl\b/.test(wanted) && /driving|licen[cs]e/.test(candidate)) return 2;
+    if (/passport/.test(wanted) && /passport/.test(candidate)) return 2;
+  }
+  if (category === 'state' && (matchStateAlias(wanted, optionText) || matchStateAlias(wanted, optionValue))) {
+    return 2;
+  }
+  if (category === 'city') {
+    const stripDistrictSuffix = (text) => text.replace(/(?:urban|rural|north|south|east|west)$/i, '');
+    const strippedWanted = stripDistrictSuffix(wanted);
+    const strippedOption = stripDistrictSuffix(optionText);
+    if (strippedWanted && strippedOption && (strippedOption === strippedWanted || strippedOption.includes(strippedWanted))) {
+      return 2;
+    }
+  }
+  if ((optionValue && optionValue.includes(wanted)) || (optionText && optionText.includes(wanted))) return 1;
+  return 0;
+};
+
+const pickBestOption = (items, value, category, getValueAndText) => {
+  const wanted = normalize(value);
+  if (!wanted) return null;
+  let bestItem = null;
+  let bestScore = 0;
+  for (const item of items) {
+    const { optionValue, optionText } = getValueAndText(item);
+    const score = matchOptionText(wanted, optionValue, optionText, category);
+    if (score > bestScore) {
+      bestScore = score;
+      bestItem = item;
+      if (score === 3) break;
+    }
+  }
+  return bestItem;
+};
+
+const pause = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
+
+const settle = () => new Promise((resolve) => {
+  if (typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve()));
+  } else {
+    window.setTimeout(resolve, 32);
+  }
+});
+
+const blurField = (element, isCombobox) => {
+  if (isCombobox) {
+    element.dispatchEvent(new FocusEvent('blur', { bubbles: false }));
+    element.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    return;
+  }
+  try {
+    element.focus({ preventScroll: true });
+    element.blur();
+  } catch (_error) {
+    element.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+  }
+};
+
+const rewindReactTracker = (element, previousValue) => {
+  if (element && element._valueTracker && typeof element._valueTracker.setValue === 'function') {
+    element._valueTracker.setValue(previousValue);
+  }
+};
 
 const selectOption = (element, value, category) => {
-  const wanted = normalize(value);
-  if (!wanted) return false;
-  const options = Array.from(element.options);
-  const option = options.find((item) => {
+  const options = Array.from(element.options).filter((item) => {
     const optionValue = normalize(item.value);
     const optionText = normalize(item.textContent);
-    const candidate = `${optionValue} ${optionText}`;
-    if (category === 'gender') {
-      return optionValue === wanted || optionText === wanted ||
-        (wanted === 'male' && (optionValue === 'm' || optionText === 'm')) ||
-        (wanted === 'female' && (optionValue === 'f' || optionText === 'f'));
-    }
-    if (category === 'identityType') {
-      if (wanted === 'aadhaar') return /aadhaar|aadhar|uid/.test(candidate);
-      if (wanted === 'voterid') return /voter|epic/.test(candidate);
-      if (wanted === 'drivinglicence') return /driving|licen[cs]e/.test(candidate);
-    }
-    return optionValue === wanted || optionText === wanted ||
-      optionValue.includes(wanted) || optionText.includes(wanted);
+    return !item.disabled && (optionValue || optionText);
   });
+  const option = pickBestOption(options, value, category, (item) => ({
+    optionValue: normalize(item.value),
+    optionText: normalize(item.textContent)
+  }));
   if (!option) return false;
+  const previousValue = element.value;
   element.value = option.value;
+  rewindReactTracker(element, previousValue);
   element.dispatchEvent(new Event('input', { bubbles: true }));
   element.dispatchEvent(new Event('change', { bubbles: true }));
+  blurField(element, false);
   return true;
 };
 
-const setControlValue = (element, value, category) => {
-  if (!value || String(element.value || '').trim()) return false;
-  if (element instanceof HTMLSelectElement) return selectOption(element, value, category);
+const dropdownOptionSelector = [
+  '[role="option"]',
+  'mat-option',
+  '[class*="floatingDropdown_listItem"]',
+  '[class*="dropdown_scroll"] li',
+  '.dropdown_scroll li',
+  'ul[role="listbox"] li',
+  '.dropdown-item'
+].join(', ');
+
+const findVisibleDropdownOptions = () => Array.from(document.querySelectorAll(dropdownOptionSelector))
+  .filter((item) => isElementVisible(item) && normalize(item.textContent));
+
+const clickElement = (element) => {
+  try {
+    element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    element.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true }));
+  } catch (_error) {
+    // PointerEvent may not be available in older contexts.
+  }
+  element.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  element.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+  element.click();
+};
+
+const selectComboboxOption = async (element, value, category) => {
+  clickElement(element);
+  let options = [];
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    await pause(50);
+    options = findVisibleDropdownOptions();
+    if (options.length > 0) break;
+  }
+  if (options.length === 0) {
+    blurField(element, true);
+    return false;
+  }
+  const match = pickBestOption(options, value, category, (item) => ({
+    optionValue: normalize(item.getAttribute('data-value') || ''),
+    optionText: normalize(item.textContent)
+  }));
+  if (!match) {
+    blurField(element, true);
+    return false;
+  }
+  clickElement(match);
+  await settle();
+  blurField(element, true);
+  return true;
+};
+
+const dispatchValueEvents = (element, value) => {
+  try {
+    element.dispatchEvent(new InputEvent('input', {
+      bubbles: true,
+      data: String(value),
+      inputType: 'insertText'
+    }));
+  } catch (_error) {
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  element.dispatchEvent(new Event('change', { bubbles: true }));
+};
+
+const sanitizeFieldValue = (value, category, person) => {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  if (category === 'identityNumber') {
+    const idType = normalize(person && person.identityType);
+    const digitsOnly = raw.replace(/[\s-]+/g, '');
+    if (idType.includes('aadhaar') || idType.includes('aadhar') || /^\d{12}$/.test(digitsOnly)) {
+      return digitsOnly;
+    }
+  }
+  return raw;
+};
+
+const waitForEnabled = async (element, timeoutMs = 1200) => {
+  if (!element || !element.disabled) return Boolean(element && !element.disabled);
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    await pause(100);
+    if (!element.isConnected) return false;
+    if (!element.disabled) return true;
+  }
+  return false;
+};
+
+const setControlValue = async (element, value, category, person) => {
+  const cleaned = sanitizeFieldValue(value, category, person);
+  if (!cleaned || String(element.value || '').trim()) return false;
+  if (element instanceof HTMLSelectElement) {
+    return selectOption(element, cleaned, category);
+  }
+  const isCombo = element instanceof HTMLInputElement &&
+    (looksLikeCombobox(element) || (element.readOnly && dropdownCategories.has(category)));
+  if (isCombo) {
+    return selectComboboxOption(element, cleaned, category);
+  }
+  const previousValue = element.value;
   const prototype = element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   const setter = Object.getOwnPropertyDescriptor(prototype, 'value').set;
-  setter.call(element, String(value));
-  element.dispatchEvent(new Event('input', { bubbles: true }));
-  element.dispatchEvent(new Event('change', { bubbles: true }));
+  setter.call(element, cleaned);
+  rewindReactTracker(element, previousValue);
+  dispatchValueEvents(element, cleaned);
+  blurField(element, false);
   return true;
 };
 
@@ -107,8 +408,120 @@ const getValue = (person, generalDetails, category) => {
   }
 };
 
-const fillForm = (pilgrims, generalDetails) => {
-  const pageControls = controls();
+const lastFillLog = new Map();
+
+const highlightField = (element, ok) => {
+  if (!element || !element.isConnected) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const previousOutline = element.style.outline;
+  const previousOffset = element.style.outlineOffset;
+  element.style.outline = ok ? '2px solid #287452' : '2px solid #d97706';
+  element.style.outlineOffset = '1px';
+  window.setTimeout(() => {
+    if (element.isConnected) {
+      element.style.outline = previousOutline;
+      element.style.outlineOffset = previousOffset;
+    }
+  }, 4000);
+};
+
+const recheckFields = async (written) => {
+  if (!written || written.length === 0) return;
+  await settle();
+  for (const item of written) {
+    const { element, value, category, person } = item;
+    if (!element || !element.isConnected || element.disabled) continue;
+    if (!String(element.value || '').trim()) {
+      await setControlValue(element, value, category, person);
+    }
+  }
+};
+
+const undoLastFill = async () => {
+  if (lastFillLog.size === 0) return 0;
+  let restored = 0;
+  for (const [element, previousValue] of lastFillLog.entries()) {
+    if (!element || !element.isConnected || element.disabled) continue;
+    if (element instanceof HTMLSelectElement) {
+      const prev = element.value;
+      element.value = previousValue;
+      rewindReactTracker(element, prev);
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+      element.dispatchEvent(new Event('change', { bubbles: true }));
+      blurField(element, false);
+      restored += 1;
+    } else if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+      const prev = element.value;
+      const prototype = element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(prototype, 'value').set;
+      setter.call(element, previousValue);
+      rewindReactTracker(element, prev);
+      dispatchValueEvents(element, previousValue);
+      blurField(element, looksLikeCombobox(element));
+      restored += 1;
+    }
+  }
+  lastFillLog.clear();
+  await settle();
+  return restored;
+};
+
+const getScopedContainers = () => Array.from(document.querySelectorAll('[class*="sevakContainer"]'))
+  .filter((container) => isElementVisible(container));
+
+const fillForm = async (pilgrims, generalDetails) => {
+  lastFillLog.clear();
+  const written = [];
+  const sharedCategories = new Set(['email', 'phone', 'city', 'state', 'postalCode', 'gothram']);
+  const scopedContainers = getScopedContainers();
+
+  const fillControl = async (element, person, category) => {
+    const value = getValue(person, generalDetails, category);
+    if (!value) return false;
+    if (element.disabled) {
+      if (category === 'identityNumber' || category === 'city' || category === 'state') {
+        const enabled = await waitForEnabled(element);
+        if (!enabled) return false;
+      } else {
+        return false;
+      }
+    }
+    const previousValue = element.value || '';
+    if (await setControlValue(element, value, category, person)) {
+      lastFillLog.set(element, previousValue);
+      written.push({ element, value, category, person });
+      highlightField(element, true);
+      await settle();
+      return true;
+    }
+    return false;
+  };
+
+  let filled = 0;
+  if (scopedContainers.length > 0) {
+    for (let index = 0; index < Math.min(scopedContainers.length, pilgrims.length); index += 1) {
+      const person = pilgrims[index];
+      const containerControls = Array.from(scopedContainers[index].querySelectorAll('input, select, textarea'))
+        .filter((element) => isFillableControl(element, { allowDisabled: true }));
+      const byCategory = new Map();
+      for (const element of containerControls) {
+        const category = classify(element);
+        if (!category) continue;
+        if (!byCategory.has(category)) byCategory.set(category, []);
+        byCategory.get(category).push(element);
+      }
+      for (const category of fillOrder) {
+        const elements = byCategory.get(category);
+        if (!elements || elements.length === 0) continue;
+        if (await fillControl(elements[0], person, category)) filled += 1;
+      }
+    }
+    await recheckFields(written);
+    return filled;
+  }
+
+  const pageControls = Array.from(document.querySelectorAll('input, select, textarea'))
+    .filter((element) => isFillableControl(element, { allowDisabled: true }));
   const byCategory = new Map();
   for (const element of pageControls) {
     const category = classify(element);
@@ -117,16 +530,15 @@ const fillForm = (pilgrims, generalDetails) => {
     byCategory.get(category).push(element);
   }
 
-  let filled = 0;
-  for (const [category, elements] of byCategory.entries()) {
-    const people = ['email', 'phone', 'city', 'state', 'postalCode', 'gothram'].includes(category)
-      ? [pilgrims[0]]
-      : pilgrims;
+  for (const category of fillOrder) {
+    const elements = byCategory.get(category);
+    if (!elements || elements.length === 0) continue;
+    const people = sharedCategories.has(category) ? [pilgrims[0]] : pilgrims;
     for (let index = 0; index < Math.min(elements.length, people.length); index += 1) {
-      const value = getValue(people[index], generalDetails, category);
-      if (setControlValue(elements[index], value, category)) filled += 1;
+      if (await fillControl(elements[index], people[index], category)) filled += 1;
     }
   }
+  await recheckFields(written);
   return filled;
 };
 
@@ -219,11 +631,16 @@ const mountAutofillPrompt = () => {
   fillButton.type = 'button';
   fillButton.className = 'fill';
   fillButton.textContent = 'Fill open form';
+  const undoButton = document.createElement('button');
+  undoButton.type = 'button';
+  undoButton.className = 'manage';
+  undoButton.textContent = 'Undo';
+  undoButton.hidden = true;
   const manageButton = document.createElement('button');
   manageButton.type = 'button';
   manageButton.className = 'manage';
   manageButton.textContent = 'Manage';
-  actions.append(fillButton, manageButton);
+  actions.append(fillButton, undoButton, manageButton);
   const status = document.createElement('p');
   status.className = 'status';
   status.setAttribute('role', 'status');
@@ -347,7 +764,7 @@ const mountAutofillPrompt = () => {
   fillButton.addEventListener('click', () => {
     fillButton.disabled = true;
     setStatus('Filling matching empty fields…', false);
-    chrome.storage.local.get(['ttdData'], (result) => {
+    chrome.storage.local.get(['ttdData'], async (result) => {
       const storageError = chrome.runtime.lastError;
       if (storageError) {
         setStatus(`Could not read saved details: ${storageError.message}`, true);
@@ -362,20 +779,43 @@ const mountAutofillPrompt = () => {
         updateCount();
         return;
       }
-      const filled = fillForm(pilgrims, generalDetails);
-      if (filled === 0) {
-        setStatus('No empty supported fields were found. Check the form or enter details manually.', true);
-      } else {
-        setStatus(`Filled ${filled} field${filled === 1 ? '' : 's'}. Nothing was submitted.`, false);
+      try {
+        const filled = await fillForm(pilgrims, generalDetails);
+        undoButton.hidden = lastFillLog.size === 0;
+        if (filled === 0) {
+          setStatus('No empty supported fields were found. Check the form or enter details manually.', true);
+        } else {
+          setStatus(`Filled ${filled} field${filled === 1 ? '' : 's'}. Nothing was submitted.`, false);
+        }
+      } catch (error) {
+        setStatus(`Could not fill the form: ${error.message}`, true);
+      } finally {
+        fillButton.disabled = false;
       }
-      fillButton.disabled = false;
     });
+  });
+
+  undoButton.addEventListener('click', async () => {
+    undoButton.disabled = true;
+    try {
+      const restored = await undoLastFill();
+      undoButton.hidden = true;
+      setStatus(restored ? `Restored ${restored} field${restored === 1 ? '' : 's'}.` : 'Nothing to undo.', false);
+    } finally {
+      undoButton.disabled = false;
+    }
   });
 
   document.documentElement.appendChild(host);
   const initialPosition = host.getBoundingClientRect();
   setPosition(initialPosition.left, initialPosition.top);
   updateCount();
+
+  if (chrome.storage && chrome.storage.onChanged) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName === 'local' && changes.ttdData) updateCount();
+    });
+  }
 };
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -389,17 +829,25 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   const generalDetails = message.generalDetails && typeof message.generalDetails === 'object'
     ? message.generalDetails
     : {};
-  const filled = fillForm(pilgrims, generalDetails);
-  if (filled === 0) {
-    sendResponse({
-      ok: false,
-      message: 'No empty supported fields were found. Check the form or enter details manually.'
+  void fillForm(pilgrims, generalDetails)
+    .then((filled) => {
+      if (filled === 0) {
+        sendResponse({
+          ok: false,
+          message: 'No empty supported fields were found. Check the form or enter details manually.'
+        });
+        return;
+      }
+      sendResponse({ ok: true, filled });
+    })
+    .catch((error) => {
+      sendResponse({ ok: false, message: `Could not fill the form: ${error.message}` });
     });
-    return false;
-  }
-  sendResponse({ ok: true, filled });
-  return false;
+  return true;
 });
 
-if (document.documentElement) mountAutofillPrompt();
-else document.addEventListener('DOMContentLoaded', mountAutofillPrompt, { once: true });
+if (window === window.top) {
+  if (document.documentElement) mountAutofillPrompt();
+  else document.addEventListener('DOMContentLoaded', mountAutofillPrompt, { once: true });
+}
+})();

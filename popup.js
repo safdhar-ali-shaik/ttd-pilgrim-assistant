@@ -615,7 +615,7 @@ document.addEventListener('DOMContentLoaded', () => {
     else data.groups.push(group);
     data.activeGroupId = group.id;
     try {
-      await saveData('Family group saved.');
+      await saveData(existing ? `Updated existing group "${group.name}".` : 'Family group saved.');
       $('group-select').value = group.id;
       $('group-name').value = '';
     } catch (error) {
@@ -651,13 +651,53 @@ document.addEventListener('DOMContentLoaded', () => {
       showStatus('Choose a group to delete.', 'error');
       return;
     }
+    const wasActive = data.activeGroupId === groupId;
     data.groups = data.groups.filter((group) => group.id !== groupId);
-    if (data.activeGroupId === groupId) data.activeGroupId = '';
+    if (wasActive) data.activeGroupId = '';
     try {
-      await saveData('Family group deleted.');
+      await saveData(wasActive
+        ? 'Family group deleted. Its pilgrims and details remain selected for individual autofill.'
+        : 'Family group deleted.');
     } catch (error) {
       showStatus(`Could not delete group: ${error.message}`, 'error');
     }
+  });
+
+  const isSupportedTtdUrl = (urlString) => {
+    try {
+      const url = new URL(urlString);
+      if (url.protocol !== 'https:') return false;
+      const host = url.hostname.toLowerCase();
+      return host === 'tirupatibalaji.ap.gov.in' ||
+        host.endsWith('.tirupatibalaji.ap.gov.in') ||
+        host === 'ttdevasthanams.ap.gov.in' ||
+        host.endsWith('.ttdevasthanams.ap.gov.in');
+    } catch (_error) {
+      return false;
+    }
+  };
+
+  const sendFillMessage = (tabId, payload) => new Promise((resolve, reject) => {
+    chrome.tabs.sendMessage(tabId, payload, (response) => {
+      const error = chrome.runtime.lastError;
+      if (error) reject(new Error(error.message));
+      else resolve(response);
+    });
+  });
+
+  const injectContentScript = (tabId) => new Promise((resolve, reject) => {
+    if (!chrome.scripting || !chrome.scripting.executeScript) {
+      reject(new Error('Scripting API unavailable. Reload the TTD page and try again.'));
+      return;
+    }
+    chrome.scripting.executeScript({
+      target: { tabId, allFrames: true },
+      files: ['content.js']
+    }, () => {
+      const error = chrome.runtime.lastError;
+      if (error) reject(new Error(error.message));
+      else resolve();
+    });
   });
 
   $('fill-form').addEventListener('click', () => {
@@ -668,28 +708,37 @@ document.addEventListener('DOMContentLoaded', () => {
       showStatus('Select at least one pilgrim to fill.', 'error');
       return;
     }
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    const payload = {
+      type: 'TTD_ASSIST_FILL',
+      pilgrims: selected,
+      generalDetails: group ? group.generalDetails : data.generalDetails
+    };
+    chrome.tabs.query({ active: true, currentWindow: true }, async (tabs) => {
       const tab = tabs && tabs[0];
       if (!tab || !tab.id) {
         showStatus('Could not find the active tab.', 'error');
         return;
       }
-      chrome.tabs.sendMessage(tab.id, {
-        type: 'TTD_ASSIST_FILL',
-        pilgrims: selected,
-        generalDetails: group ? group.generalDetails : data.generalDetails
-      }, (response) => {
-        const error = chrome.runtime.lastError;
-        if (error) {
-          showStatus('Open a supported TTD booking page, then try again.', 'error');
-          return;
+      if (tab.url && !isSupportedTtdUrl(tab.url)) {
+        showStatus('Open a supported TTD booking page, then try again.', 'error');
+        return;
+      }
+      try {
+        let response;
+        try {
+          response = await sendFillMessage(tab.id, payload);
+        } catch (_firstError) {
+          await injectContentScript(tab.id);
+          response = await sendFillMessage(tab.id, payload);
         }
         if (!response || !response.ok) {
           showStatus(response && response.message ? response.message : 'The form could not be filled.', 'error');
           return;
         }
         showStatus(`Filled ${response.filled} field${response.filled === 1 ? '' : 's'}. Review every value; nothing was submitted.`, 'success');
-      });
+      } catch (error) {
+        showStatus(`Could not connect to the TTD page. Refresh the tab and try again. (${error.message})`, 'error');
+      }
     });
   });
 
@@ -700,7 +749,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   const decodeBase64 = (value) => Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
 
-  const deriveBackupKey = async (passphrase, salt) => {
+  const deriveBackupKey = async (passphrase, salt, iterations = 250000) => {
     const material = await crypto.subtle.importKey(
       'raw',
       new TextEncoder().encode(passphrase),
@@ -709,7 +758,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ['deriveKey']
     );
     return crypto.subtle.deriveKey(
-      { name: 'PBKDF2', salt, iterations: 250000, hash: 'SHA-256' },
+      { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
       material,
       { name: 'AES-GCM', length: 256 },
       false,
@@ -744,6 +793,7 @@ document.addEventListener('DOMContentLoaded', () => {
       link.download = 'ttd-pilgrim-assistant-backup.json';
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      $('backup-passphrase').value = '';
       showStatus('Encrypted backup downloaded.', 'success');
     } catch (error) {
       showStatus(`Could not export backup: ${error.message}`, 'error');
@@ -768,13 +818,14 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const backup = JSON.parse(await file.text());
       if (backup.format !== 'ttd-pilgrim-assistant-backup' || backup.version !== 1 ||
-          backup.kdf !== 'PBKDF2-SHA-256' || backup.iterations !== 250000) {
+          backup.kdf !== 'PBKDF2-SHA-256' ||
+          !Number.isInteger(backup.iterations) || backup.iterations < 100000 || backup.iterations > 2000000) {
         throw new Error('Unsupported or invalid backup format.');
       }
       const salt = decodeBase64(backup.salt);
       const iv = decodeBase64(backup.iv);
       const ciphertext = decodeBase64(backup.ciphertext);
-      const key = await deriveBackupKey(passphrase, salt);
+      const key = await deriveBackupKey(passphrase, salt, backup.iterations);
       const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
       const parsed = JSON.parse(new TextDecoder().decode(plaintext));
       if (parsed.version !== 1 || !parsed.data || !Array.isArray(parsed.data.pilgrims) || !Array.isArray(parsed.data.groups)) {
@@ -782,6 +833,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       data = normalizeData(parsed.data);
       populateGeneral();
+      $('backup-passphrase').value = '';
       await saveData('Encrypted backup restored.');
     } catch (error) {
       showStatus(`Could not restore backup: ${error.message}`, 'error');
@@ -816,7 +868,7 @@ document.addEventListener('DOMContentLoaded', () => {
           saved.family.forEach((person) => legacyPilgrims.push({
             ...person,
             id: makeId(),
-            identityNumber: person.identityNumber || person.id
+            identityNumber: person.identityNumber || person.idNumber
           }));
         }
         data.pilgrims = normalizeData({ pilgrims: legacyPilgrims }).pilgrims;
@@ -833,5 +885,37 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
+  const setupTabs = () => {
+    const tabButtons = Array.from(document.querySelectorAll('[data-tab-target]'));
+    const tabPanels = Array.from(document.querySelectorAll('[data-tab-panel]'));
+    if (!tabButtons.length || !tabPanels.length) return;
+    const activateTab = (target) => {
+      tabButtons.forEach((btn) => {
+        const active = btn.dataset.tabTarget === target;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+      tabPanels.forEach((panel) => {
+        panel.hidden = panel.dataset.tabPanel !== target;
+      });
+    };
+    tabButtons.forEach((btn) => {
+      btn.addEventListener('click', () => activateTab(btn.dataset.tabTarget));
+    });
+    activateTab('profiles');
+  };
+
+  setupTabs();
+  const themeToggleBtn = $('theme-toggle');
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const nextTheme = preferences.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(nextTheme);
+      const menu = $('theme-menu');
+      if (menu) menu.hidden = true;
+      void setLocal({ ttdPreferences: { ...preferences, theme: nextTheme } });
+    }, true);
+  }
   initialize();
 });

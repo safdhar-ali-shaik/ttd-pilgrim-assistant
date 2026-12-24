@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4 - 2026-12-24
+
+- Added left-side floating tile navigation (**Profiles**, **Alerts**, **Backup**, **About**) in both the popup and full-page views.
+- Changed the theme button to a one-click Light/Dark toggle that saves your preference automatically.
+- Fixed the `name` field matching regex in `content.js` to handle indexed camelCase field names (such as `fName0`).
+
 ## 1.0.3 - 2026-12-23
 
 - Use the selected family group's pilgrims and shared details for autofill, while retaining individual-pilgrim autofill when no group is selected.

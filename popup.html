@@ -23,7 +23,7 @@
     * { box-sizing: border-box; }
 
     body {
-      width: 390px;
+      width: 480px;
       max-height: 600px;
       margin: 0;
       overflow-y: auto;
@@ -31,6 +31,63 @@
       color: var(--ink);
       font-size: 13px;
     }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 108px minmax(0, 1fr);
+      min-height: calc(100vh - 86px);
+      align-items: start;
+    }
+
+    body.full-page .app-shell {
+      grid-template-columns: 170px minmax(0, 1fr);
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .tray-tabs {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 8px 12px 10px;
+      background: transparent;
+      border-right: none;
+    }
+    body.full-page .tray-tabs {
+      padding: 18px 0 18px 16px;
+      gap: 10px;
+    }
+    .tray-tab {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 12px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(28, 17, 13, .08);
+      transition: background .15s ease, color .15s ease, transform .12s ease;
+    }
+    .tray-tab:hover {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      transform: translateY(-1px);
+    }
+    body[data-theme="dark"] .tray-tab:hover {
+      color: var(--ink);
+    }
+    .tray-tab.active {
+      color: #fff;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    [data-tab-panel][hidden] { display: none !important; }
 
     body[data-theme="dark"] {
       color-scheme: dark;
@@ -324,7 +381,7 @@
       <h1>TTD Pilgrim Assistant</h1>
       <div class="header-actions">
         <div id="theme-control" class="theme-control">
-          <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Choose color theme" title="Choose color theme" aria-expanded="false" aria-controls="theme-menu">
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle light or dark theme" title="Toggle light/dark theme">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="3.5"></circle>
               <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
@@ -344,8 +401,16 @@
     <p>Prepare your details. Review and complete every booking yourself.</p>
   </header>
 
-  <main>
-    <section class="card">
+  <div class="app-shell">
+    <nav class="tray-tabs" role="tablist" aria-label="Assistant sections">
+      <button class="tray-tab active" type="button" role="tab" aria-selected="true" data-tab-target="profiles">Profiles</button>
+      <button class="tray-tab" type="button" role="tab" aria-selected="false" data-tab-target="alerts">Alerts</button>
+      <button class="tray-tab" type="button" role="tab" aria-selected="false" data-tab-target="backup">Backup</button>
+      <button class="tray-tab" type="button" role="tab" aria-selected="false" data-tab-target="about">About</button>
+    </nav>
+
+    <main>
+    <section class="card" data-tab-panel="profiles">
       <div class="section-heading">
         <h2>Pilgrims</h2>
         <span class="subtle" id="pilgrim-count">0 saved</span>
@@ -416,13 +481,13 @@
       </form>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab-panel="profiles">
       <h2>Profile readiness</h2>
       <p class="subtle">A personal completeness check, not an official TTD requirement or booking guarantee.</p>
       <div id="readiness-list" class="readiness-list"></div>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab-panel="profiles">
       <h2>Family groups</h2>
       <p class="subtle">A selected group takes priority for autofill. Choose no group to use the checked individual pilgrims.</p>
       <div class="field">
@@ -442,7 +507,7 @@
       <button id="save-group" class="primary" type="button" style="width: 100%; margin-top: 8px">Save group</button>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab-panel="profiles">
       <h2>General details</h2>
       <p class="subtle">Optional details used when a matching field is available.</p>
       <div class="field-grid">
@@ -457,7 +522,7 @@
       <button id="save-general" type="button" style="width: 100%; margin-top: 9px">Save general details</button>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab-panel="alerts" hidden>
       <h2>Booking opening notifications</h2>
       <p class="notice">Choose services from TTD's official list and release notices. The extension checks public notices hourly and alerts against TTD's published opening time (IST); an alert may be up to an hour late. It does not check live ticket inventory or guarantee availability. Chrome must be running.</p>
       <div id="alert-service-list" aria-label="TTD booking services">
@@ -470,7 +535,7 @@
       <div id="alert-status" role="status" aria-live="polite"></div>
     </section>
 
-    <section class="card">
+    <section class="card" data-tab-panel="backup" hidden>
       <h2>Encrypted backup</h2>
       <p class="notice">Backups can contain sensitive identity details. They are encrypted with your passphrase before download. This passphrase protects the backup only; it is not needed to use the extension.</p>
       <div class="field backup-input">
@@ -484,16 +549,20 @@
       </div>
     </section>
 
-    <div id="status" role="status" aria-live="polite"></div>
-    <div class="footer subtle">
-      <p>Stored in this browser only. This independent tool is not affiliated with TTD.</p>
+    <section class="card" data-tab-panel="about" hidden>
+      <h2>About TTD Pilgrim Assistant</h2>
+      <p class="subtle">Version 1.0.4 · Independent open-source tool (MIT). Not affiliated with TTD.</p>
+      <p class="notice">All pilgrim profiles, groups, and general details are stored locally in this browser only. This extension never submits bookings or bypasses verification.</p>
       <nav class="resource-links" aria-label="Project information">
         <a href="help.html" target="_blank" rel="noopener">Help</a>
         <a href="privacy.html" target="_blank" rel="noopener">Privacy</a>
         <a href="LICENSE" target="_blank" rel="noopener">Open source · MIT</a>
       </nav>
-    </div>
-  </main>
+    </section>
+
+    <div id="status" role="status" aria-live="polite"></div>
+    </main>
+  </div>
   <script src="popup.js"></script>
 </body>
 </html>
